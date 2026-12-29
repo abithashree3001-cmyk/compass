@@ -563,23 +563,35 @@
     player.x = Math.max(-950, Math.min(950, player.x));
     player.y = Math.max(-650, Math.min(650, player.y));
 
-    // Blocked Navigation Barriers
-    for (const b of barriers) {
-      const halfW = b.w / 2 + player.radius;
-      const halfH = b.h / 2 + player.radius;
-      const dx = player.x - b.x;
-      const dy = player.y - b.y;
+    // Solid Collision Helper (Player vs Mechanical Objects & Barriers)
+    function resolveBoxCollision(bx, by, bw, bh) {
+      const halfW = bw / 2 + player.radius;
+      const halfH = bh / 2 + player.radius;
+      const dx = player.x - bx;
+      const dy = player.y - by;
       if (Math.abs(dx) < halfW && Math.abs(dy) < halfH) {
         const overlapX = halfW - Math.abs(dx);
         const overlapY = halfH - Math.abs(dy);
         if (overlapX < overlapY) {
           player.x += dx > 0 ? overlapX : -overlapX;
-          player.vx *= -0.4;
+          player.vx *= -0.35;
         } else {
           player.y += dy > 0 ? overlapY : -overlapY;
-          player.vy *= -0.4;
+          player.vy *= -0.35;
         }
+        return true;
       }
+      return false;
+    }
+
+    // Blocked Navigation Barriers
+    for (const b of barriers) {
+      resolveBoxCollision(b.x, b.y, b.w, b.h);
+    }
+
+    // Solid Pressure Tank Collisions
+    for (const t of pressureTanks) {
+      resolveBoxCollision(t.x, t.y, t.r * 2, t.h);
     }
 
     // Moving Obstacles Collision (calmer speed in Level 1)
