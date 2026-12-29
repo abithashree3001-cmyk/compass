@@ -31,6 +31,8 @@
     azimuthAngle: 0,
     manualOffset: 0,
     isDraggingNeedle: false,
+    balanced: false,
+    balanceTimer: 0,
   };
 
   function updateNeedleFromMouse(e) {
@@ -957,11 +959,24 @@
     mCtx.stroke();
 
     // Pressurized Fluid inside U-Tube
+    const deltaPNum = diff * 0.85;
+    const isBalanced = Math.abs(deltaPNum) < 1.5;
+    if (isBalanced && !game.over) {
+      manometer.balanceTimer += dt;
+      if (manometer.balanceTimer >= 1.0) {
+        manometer.balanceTimer = 0;
+        game.reserve = Math.min(100, game.reserve + 3);
+        addScore(25, 'U-TUBE BALANCED');
+      }
+    } else {
+      manometer.balanceTimer = 0;
+    }
+
     const baseLevel = 58;
     const leftLevel = Math.max(topY + 6, Math.min(botY - 4, baseLevel - diff * 0.5));
     const rightLevel = Math.max(topY + 6, Math.min(botY - 4, baseLevel + diff * 0.5));
 
-    mCtx.strokeStyle = '#4deeea';
+    mCtx.strokeStyle = isBalanced ? '#56f0b8' : '#4deeea';
     mCtx.lineWidth = 6;
     mCtx.beginPath();
     mCtx.moveTo(lx, leftLevel);
@@ -1040,9 +1055,9 @@
     mCtx.fill();
 
     // Update Readout
-    const deltaP = (diff * 0.85).toFixed(1);
+    const deltaP = deltaPNum.toFixed(1);
     const azDeg = (((Math.round((manometer.azimuthAngle * 180) / Math.PI) % 360) + 360) % 360);
-    manometerReadoutEl.textContent = `ΔP: ${deltaP >= 0 ? '+' : ''}${deltaP} kPa | AZ: ${String(azDeg).padStart(3, '0')}°`;
+    manometerReadoutEl.textContent = `${isBalanced ? '✓ BALANCED | ' : ''}ΔP: ${deltaP >= 0 ? '+' : ''}${deltaP} kPa | AZ: ${String(azDeg).padStart(3, '0')}°`;
   }
 
   // --- MAIN LOOP ---
