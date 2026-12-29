@@ -17,6 +17,29 @@
   const inspectorDescEl = document.getElementById('inspectorDesc');
   const inspectorMetaEl = document.getElementById('inspectorMeta');
 
+  // Manometer Elements
+  const manometerCanvas = document.getElementById('manometerCanvas');
+  const mCtx = manometerCanvas.getContext('2d');
+  const manometerReadoutEl = document.getElementById('manometerReadout');
+  const valveLeftEl = document.getElementById('valveLeft');
+  const valveRightEl = document.getElementById('valveRight');
+
+  const manometer = {
+    leftValve: 15,
+    rightValve: -10,
+    fluidDiff: 0,
+    azimuthAngle: 0,
+  };
+
+  valveLeftEl.addEventListener('input', (e) => (manometer.leftValve = Number(e.target.value)));
+  valveRightEl.addEventListener('input', (e) => (manometer.rightValve = Number(e.target.value)));
+  document.getElementById('btnEqualize').addEventListener('click', () => {
+    manometer.leftValve = 0;
+    manometer.rightValve = 0;
+    valveLeftEl.value = 0;
+    valveRightEl.value = 0;
+  });
+
   // Layer Toggles
   const layers = {
     charts: true,
@@ -760,6 +783,130 @@
     }
   }
 
+  function drawManometer(dt) {
+    const w = manometerCanvas.width;
+    const h = manometerCanvas.height;
+    mCtx.clearRect(0, 0, w, h);
+
+    // Target fluid differential from valves + depth/boost
+    const targetDiff = (manometer.leftValve - manometer.rightValve) * 0.35 + pressureBoost * 14;
+    manometer.fluidDiff += (targetDiff - manometer.fluidDiff) * Math.min(1, dt * 6);
+
+    const osc = Math.sin(time * 3.2) * 1.5;
+    const diff = manometer.fluidDiff + osc;
+
+    // 1. Mechanical U-Tube (Left side of manometerCanvas)
+    const lx = 34;
+    const rx = 82;
+    const topY = 18;
+    const botY = 92;
+
+    // Glass tube outline
+    mCtx.strokeStyle = 'rgba(212, 168, 83, 0.7)';
+    mCtx.lineWidth = 12;
+    mCtx.lineCap = 'round';
+    mCtx.lineJoin = 'round';
+    mCtx.beginPath();
+    mCtx.moveTo(lx, topY);
+    mCtx.lineTo(lx, botY);
+    mCtx.arc((lx + rx) / 2, botY, (rx - lx) / 2, Math.PI, 0, true);
+    mCtx.lineTo(rx, topY);
+    mCtx.stroke();
+
+    // Inner dark glass
+    mCtx.strokeStyle = '#061224';
+    mCtx.lineWidth = 8;
+    mCtx.stroke();
+
+    // Pressurized Fluid inside U-Tube
+    const baseLevel = 58;
+    const leftLevel = Math.max(topY + 6, Math.min(botY - 4, baseLevel - diff * 0.5));
+    const rightLevel = Math.max(topY + 6, Math.min(botY - 4, baseLevel + diff * 0.5));
+
+    mCtx.strokeStyle = '#4deeea';
+    mCtx.lineWidth = 6;
+    mCtx.beginPath();
+    mCtx.moveTo(lx, leftLevel);
+    mCtx.lineTo(lx, botY);
+    mCtx.arc((lx + rx) / 2, botY, (rx - lx) / 2, Math.PI, 0, true);
+    mCtx.lineTo(rx, rightLevel);
+    mCtx.stroke();
+
+    // Measurement ticks between tubes
+    mCtx.strokeStyle = 'rgba(212, 168, 83, 0.5)';
+    mCtx.lineWidth = 1;
+    for (let ty = topY + 8; ty <= botY - 8; ty += 10) {
+      mCtx.beginPath();
+      mCtx.moveTo(54, ty);
+      mCtx.lineTo(62, ty);
+      mCtx.stroke();
+    }
+
+    // 2. Rotating Azimuth Needle Dial (Right side of manometerCanvas)
+    const cx = 156;
+    const cy = 60;
+    const dialR = 40;
+
+    mCtx.fillStyle = '#0a192f';
+    mCtx.strokeStyle = '#d4a853';
+    mCtx.lineWidth = 2;
+    mCtx.beginPath();
+    mCtx.arc(cx, cy, dialR, 0, Math.PI * 2);
+    mCtx.fill();
+    mCtx.stroke();
+
+    // Dial degree ticks
+    for (let a = 0; a < 12; a++) {
+      const ang = (a * Math.PI) / 6;
+      mCtx.strokeStyle = a % 3 === 0 ? '#d4a853' : 'rgba(212, 168, 83, 0.35)';
+      mCtx.lineWidth = a % 3 === 0 ? 1.5 : 1;
+      mCtx.beginPath();
+      mCtx.moveTo(cx + Math.cos(ang) * (dialR - 6), cy + Math.sin(ang) * (dialR - 6));
+      mCtx.lineTo(cx + Math.cos(ang) * (dialR - 1), cy + Math.sin(ang) * (dialR - 1));
+      mCtx.stroke();
+    }
+
+    // Rotating Azimuth Needle (Gold)
+    const targetAz = (diff * 0.045) + Math.atan2(player.vy, player.vx || 1) * 0.25;
+    manometer.azimuthAngle += (targetAz - manometer.azimuthAngle) * Math.min(1, dt * 5);
+
+    mCtx.save();
+    mCtx.translate(cx, cy);
+    mCtx.rotate(manometer.azimuthAngle - Math.PI / 2);
+    mCtx.fillStyle = '#d4a853';
+    mCtx.beginPath();
+    mCtx.moveTo(0, -dialR + 8);
+    mCtx.lineTo(4, 0);
+    mCtx.lineTo(0, 10);
+    mCtx.lineTo(-4, 0);
+    mCtx.closePath();
+    mCtx.fill();
+    mCtx.restore();
+
+    // Secondary Pressure Indicator Needle (Cyan)
+    mCtx.save();
+    mCtx.translate(cx, cy);
+    mCtx.rotate(diff * 0.03 - Math.PI / 2);
+    mCtx.strokeStyle = '#4deeea';
+    mCtx.lineWidth = 1.5;
+    mCtx.beginPath();
+    mCtx.moveTo(0, 0);
+    mCtx.lineTo(0, -dialR + 12);
+    mCtx.stroke();
+    mCtx.restore();
+
+    // Center Brass Pin
+    mCtx.fillStyle = '#d97b48';
+    mCtx.beginPath();
+    mCtx.arc(cx, cy, 4, 0, Math.PI * 2);
+    mCtx.fill();
+
+    // Update Readout
+    const deltaP = (diff * 0.85).toFixed(1);
+    const azDeg = (((Math.round((manometer.azimuthAngle * 180) / Math.PI) % 360) + 360) % 360);
+    manometerReadoutEl.textContent = `ΔP: ${deltaP >= 0 ? '+' : ''}${deltaP} kPa | AZ: ${String(azDeg).padStart(3, '0')}°`;
+  }
+
   // --- MAIN LOOP ---
   let lastTime = performance.now();
 
@@ -827,6 +974,7 @@
     drawSonar(dt);
 
     ctx.restore();
+    drawManometer(dt);
     requestAnimationFrame(frame);
   }
 

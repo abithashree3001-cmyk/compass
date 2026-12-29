@@ -115,12 +115,35 @@
       </div>
     </aside>
 
-    <!-- Bottom-Left Inspector Panel -->
+    <!-- Bottom-Left Inspector & Azimuth Needle Manometer -->
     <section class="hud-panel hud-bottom-left" id="inspectorPanel">
       <div class="brass-corner tl"></div>
       <div class="brass-corner tr"></div>
       <div class="brass-corner bl"></div>
       <div class="brass-corner br"></div>
+
+      <!-- Azimuth Needle Manometer -->
+      <div class="manometer-module">
+        <div class="manometer-header">
+          <span>AZIMUTH NEEDLE MANOMETER</span>
+          <span id="manometerReadout" class="manometer-readout">ΔP: +0.0 kPa | AZ: 045°</span>
+        </div>
+        <div class="manometer-body">
+          <canvas id="manometerCanvas" width="210" height="120"></canvas>
+          <div class="manometer-controls">
+            <label class="ctrl-label">
+              <span>VALVE A (LEFT)</span>
+              <input type="range" id="valveLeft" min="-50" max="50" value="15" />
+            </label>
+            <label class="ctrl-label">
+              <span>VALVE B (RIGHT)</span>
+              <input type="range" id="valveRight" min="-50" max="50" value="-10" />
+            </label>
+            <button id="btnEqualize" class="brass-btn">Equalize U-Tube</button>
+          </div>
+        </div>
+      </div>
+
       <div class="inspector-header">
         <span class="status-dot"></span>
         <h3 id="inspectorTitle">PILOT READY</h3>
