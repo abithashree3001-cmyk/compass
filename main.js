@@ -80,7 +80,29 @@
   const padDirs = { up: false, down: false, left: false, right: false };
 
   window.addEventListener('keydown', (e) => {
-    keys[e.key.toLowerCase()] = true;
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+
+    if ((k === 'e' || k === ' ') && !game.over) {
+      let interacted = false;
+      for (const st of manometerStations) {
+        if (!st.calibrated && Math.hypot(player.x - st.x, player.y - st.y) < 55) {
+          st.calibrated = true;
+          interacted = true;
+          addScore(200, `CALIBRATED: ${st.name}`);
+          sonarRings.push({ x: st.x, y: st.y, r: 14, alpha: 1 });
+          break;
+        }
+      }
+      if (!interacted) {
+        sonarRings.push({ x: player.x, y: player.y, r: 15, alpha: 1 });
+      }
+    } else if (k === 'r') {
+      manometer.leftValve = 0;
+      manometer.rightValve = 0;
+      valveLeftEl.value = 0;
+      valveRightEl.value = 0;
+    }
   });
   window.addEventListener('keyup', (e) => {
     keys[e.key.toLowerCase()] = false;
@@ -272,6 +294,13 @@
   ];
 
   const navRoutes = [['wp-1', 'wp-2', 'wp-3', 'wp-4', 'wp-5']];
+
+  // Mechanical Manometer Stations in the Sea World
+  const manometerStations = [
+    { id: 'st-west', name: 'MANOMETER STATION W-1', x: -330, y: 80, calibrated: false },
+    { id: 'st-mid', name: 'MANOMETER STATION C-2', x: 10, y: -15, calibrated: false },
+    { id: 'st-east', name: 'MANOMETER STATION E-3', x: 340, y: 70, calibrated: false },
+  ];
 
   // --- INTERACTION ---
   function screenToWorld(sx, sy) {
@@ -762,6 +791,37 @@
     ctx.restore();
   }
 
+  function drawManometerStations() {
+    for (const st of manometerStations) {
+      const near = Math.hypot(player.x - st.x, player.y - st.y) < 55;
+      ctx.save();
+      ctx.translate(st.x, st.y);
+
+      ctx.fillStyle = st.calibrated ? '#163d3b' : '#1b263b';
+      ctx.strokeStyle = st.calibrated ? '#56f0b8' : near ? '#4deeea' : '#d4a853';
+      ctx.lineWidth = near ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Mini needle inside station
+      ctx.strokeStyle = '#d4a853';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(time * 2) * 8, Math.sin(time * 2) * 8);
+      ctx.stroke();
+
+      if (near && !st.calibrated) {
+        ctx.fillStyle = '#4deeea';
+        ctx.font = 'bold 10px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('[E / SPACE] CALIBRATE', 0, -22);
+      }
+      ctx.restore();
+    }
+  }
+
   function drawPlayer() {
     ctx.save();
     ctx.translate(player.x, player.y);
@@ -1013,6 +1073,7 @@
       drawNavigationPaths();
     }
 
+    drawManometerStations();
     drawPlayer();
     drawSonar(dt);
 
