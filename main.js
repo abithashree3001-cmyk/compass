@@ -33,6 +33,8 @@
     isDraggingNeedle: false,
     balanced: false,
     balanceTimer: 0,
+    cleanHoldTimer: 0,
+    cleanPassAwarded: false,
   };
 
   function updateNeedleFromMouse(e) {
@@ -963,9 +965,11 @@
     mCtx.lineWidth = 8;
     mCtx.stroke();
 
-    // Pressurized Fluid inside U-Tube
+    // Pressurized Fluid inside U-Tube & Clean Pass Detection
     const deltaPNum = diff * 0.85;
     const isBalanced = Math.abs(deltaPNum) < 1.5;
+    const isCleanPrecision = Math.abs(deltaPNum) < 0.8;
+
     if (isBalanced && !game.over) {
       manometer.balanceTimer += dt;
       if (manometer.balanceTimer >= 1.0) {
@@ -975,6 +979,20 @@
       }
     } else {
       manometer.balanceTimer = 0;
+    }
+
+    if (isCleanPrecision && !game.over) {
+      manometer.cleanHoldTimer += dt;
+      if (manometer.cleanHoldTimer >= 1.5 && !manometer.cleanPassAwarded) {
+        manometer.cleanPassAwarded = true;
+        addScore(300, '★ CLEAN PASS');
+        sonarRings.push({ x: player.x, y: player.y, r: 18, alpha: 1 });
+      }
+    } else {
+      manometer.cleanHoldTimer = 0;
+      if (Math.abs(deltaPNum) > 2.5) {
+        manometer.cleanPassAwarded = false;
+      }
     }
 
     const baseLevel = 58;
