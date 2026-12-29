@@ -88,6 +88,7 @@
 
   // Game State
   const game = {
+    level: 1,
     score: 0,
     timeLeft: 120, // 2 minutes
     waypointsCollected: 0,
@@ -96,6 +97,7 @@
     reserve: 85,
     combo: 0,
     over: false,
+    tutorialStep: 1,
   };
 
   // Player Bathysphere
@@ -509,9 +511,10 @@
       }
     }
 
-    // Moving Obstacles Collision
+    // Moving Obstacles Collision (calmer speed in Level 1)
+    const levelSpeedScale = game.level === 1 ? 0.55 : 1.0;
     for (const ob of obstacles) {
-      ob.y = ob.baseY + Math.sin(time * ob.speed + ob.x) * ob.amp;
+      ob.y = ob.baseY + Math.sin(time * ob.speed * levelSpeedScale + ob.x) * ob.amp;
       if (ob.hitCooldown > 0) ob.hitCooldown -= dt;
       const dist = Math.hypot(player.x - ob.x, player.y - ob.y);
       if (dist < ob.r + player.radius && ob.hitCooldown <= 0) {
@@ -1214,6 +1217,23 @@
         game.over = true;
         inspectorTitleEl.textContent = 'TIME EXPIRED';
         inspectorDescEl.innerHTML = `Pressure equalization incomplete. Final Score: <strong>${game.score}</strong>. <button onclick="location.reload()" class="brass-btn" style="margin-left:8px;">Retry Dive</button>`;
+      }
+    }
+
+    // Level 1 Guided Progression Hints
+    if (game.level === 1 && !game.over) {
+      if (game.tutorialStep === 1 && game.waypointsCollected >= 1) {
+        game.tutorialStep = 2;
+        inspectorTitleEl.textContent = 'LEVEL 1 // STEP 2: CALIBRATE';
+        inspectorDescEl.innerHTML = 'Great! Now pilot to <strong>Station W-1</strong> and press <strong>E</strong> or <strong>Space</strong> to calibrate.';
+      } else if (game.tutorialStep === 2 && manometerStations.some((s) => s.calibrated)) {
+        game.tutorialStep = 3;
+        inspectorTitleEl.textContent = 'LEVEL 1 // STEP 3: EQUALIZE';
+        inspectorDescEl.innerHTML = 'Now balance the U-Tube using <strong>Q / C</strong> (or drag the dial) until <strong>✓ BALANCED</strong> appears!';
+      } else if (game.tutorialStep === 3 && manometer.cleanPassAwarded) {
+        game.tutorialStep = 4;
+        inspectorTitleEl.textContent = 'LEVEL 1 COMPLETE!';
+        inspectorDescEl.innerHTML = 'You mastered the basics! Collect remaining waypoints &amp; stations before time runs out.';
       }
     }
 
