@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cartographer's Sea World — Phase 1</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="worldCanvas"></canvas>
+
+    <!-- Top-Left Cartographer's Title & Depth Gauge -->
+    <header class="hud-panel hud-top-left">
+      <div class="brass-corner tl"></div>
+      <div class="brass-corner tr"></div>
+      <div class="brass-corner bl"></div>
+      <div class="brass-corner br"></div>
+      <div class="title-row">
+        <span class="compass-icon" aria-hidden="true">🧭</span>
+        <div>
+          <h1>CARTOGRAPHER'S SEA</h1>
+          <p class="subtitle">PHASE 1 // ABYSSAL CHART &amp; PRESSURE NETWORK</p>
+        </div>
+      </div>
+      <div class="telemetry-bar">
+        <div class="telemetry-item">
+          <span class="label">DEPTH</span>
+          <span class="value" id="depthValue">1,420 m</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">PRESSURE</span>
+          <span class="value" id="pressureValue">14.2 MPa</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">ZOOM</span>
+          <span class="value" id="zoomValue">100%</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Top-Right Layer Toggles -->
+    <aside class="hud-panel hud-top-right">
+      <div class="brass-corner tl"></div>
+      <div class="brass-corner tr"></div>
+      <div class="brass-corner bl"></div>
+      <div class="brass-corner br"></div>
+      <h2>CHART LAYERS</h2>
+      <div class="toggle-list">
+        <label class="toggle-item">
+          <input type="checkbox" id="toggleCharts" checked />
+          <span class="toggle-swatch swatch-gold"></span>
+          <span>Sea Charts &amp; Grid</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="toggleTanks" checked />
+          <span class="toggle-swatch swatch-copper"></span>
+          <span>Pressure Tanks &amp; Pipes</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="togglePlatforms" checked />
+          <span class="toggle-swatch swatch-brass"></span>
+          <span>Mechanical Platforms</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="togglePaths" checked />
+          <span class="toggle-swatch swatch-cyan"></span>
+          <span>Navigation Paths</span>
+        </label>
+      </div>
+      <div class="action-row">
+        <button id="btnResetView" class="brass-btn">Reset View</button>
+        <button id="btnPulsePressure" class="brass-btn accent">Pulse Valves</button>
+      </div>
+    </aside>
+
+    <!-- Bottom-Left Inspector Panel -->
+    <section class="hud-panel hud-bottom-left" id="inspectorPanel">
+      <div class="brass-corner tl"></div>
+      <div class="brass-corner tr"></div>
+      <div class="brass-corner bl"></div>
+      <div class="brass-corner br"></div>
+      <div class="inspector-header">
+        <span class="status-dot"></span>
+        <h3 id="inspectorTitle">SELECT A STRUCTURE</h3>
+      </div>
+      <p id="inspectorDesc">
+        Drag to pan, scroll to zoom. Click any pressure tank, mechanical platform, sea chart, or navigation waypoint to inspect its telemetry.
+      </p>
+      <div id="inspectorMeta" class="inspector-meta"></div>
+    </section>
+
+    <!-- Bottom-Right Compass Rose & Legend -->
+    <footer class="hud-panel hud-bottom-right">
+      <div class="mini-legend">
+        <span><i class="dot gold"></i> Waypoint</span>
+        <span><i class="dot cyan"></i> Route</span>
+        <span><i class="dot copper"></i> Conduit</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
