@@ -13,6 +13,36 @@
   const scoreValueEl = document.getElementById('scoreValue');
   const timerValueEl = document.getElementById('timerValue');
   const waypointValueEl = document.getElementById('waypointValue');
+  const comboValueEl = document.getElementById('comboValue');
+  const levelValueEl = document.getElementById('levelValue');
+  const endgameOverlayEl = document.getElementById('endgameOverlay');
+  const endgameCardEl = endgameOverlayEl.querySelector('.endgame-card');
+  const endgameTitleEl = document.getElementById('endgameTitle');
+  const endgameReasonEl = document.getElementById('endgameReason');
+  const endgameScoreEl = document.getElementById('endgameScore');
+  const endgameComboEl = document.getElementById('endgameCombo');
+  const endgameBonusEl = document.getElementById('endgameBonus');
+
+  function showEndgame(isVictory, title, reason, timeBonus = 0) {
+    game.over = true;
+    endgameOverlayEl.classList.remove('hidden');
+    endgameCardEl.classList.toggle('victory', isVictory);
+    endgameCardEl.classList.toggle('failure', !isVictory);
+    endgameTitleEl.textContent = title;
+    endgameReasonEl.textContent = reason;
+    endgameScoreEl.textContent = String(game.score).padStart(4, '0');
+    endgameComboEl.textContent = `x${game.combo}`;
+    endgameBonusEl.textContent = `+${timeBonus}`;
+  }
+
+  document.getElementById('btnRetryLevel').addEventListener('click', () => {
+    endgameOverlayEl.classList.add('hidden');
+    startLevel(game.level);
+  });
+  document.getElementById('btnNextLevel').addEventListener('click', () => {
+    endgameOverlayEl.classList.add('hidden');
+    startLevel(2);
+  });
   const inspectorTitleEl = document.getElementById('inspectorTitle');
   const inspectorDescEl = document.getElementById('inspectorDesc');
   const inspectorMetaEl = document.getElementById('inspectorMeta');
@@ -154,8 +184,9 @@
     window.addEventListener('touchend', stop);
   });
 
-  // Sonar rings
+  // Sonar rings & Floating Score Feedback
   const sonarRings = [];
+  const floatingTexts = [];
   document.getElementById('btnSonar').addEventListener('click', () => {
     sonarRings.push({ x: player.x, y: player.y, r: 15, alpha: 1 });
   });
@@ -508,10 +539,11 @@
     }
   }
 
-  function addScore(pts, label) {
+  function addScore(pts, label, wx = player.x, wy = player.y - 24) {
     game.score += pts;
     scoreValueEl.textContent = String(game.score).padStart(4, '0');
     inspectorTitleEl.textContent = `+${pts} PTS // ${label}`;
+    floatingTexts.push({ x: wx, y: wy, text: `+${pts} ${label}`, alpha: 1, color: '#d4a853' });
   }
 
   // --- PLAYER UPDATE ---
@@ -1291,6 +1323,25 @@
     }
   }
 
+  function drawFloatingTexts(dt) {
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y -= 32 * dt;
+      ft.alpha -= 0.75 * dt;
+      if (ft.alpha <= 0) {
+        floatingTexts.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = ft.alpha;
+      ctx.fillStyle = ft.color;
+      ctx.font = 'bold 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+  }
+
   // --- MAIN LOOP ---
   let lastTime = performance.now();
 
@@ -1313,16 +1364,12 @@
       const isBalanced = Math.abs(manometer.fluidDiff * 0.85) < 1.5;
 
       if (allStationsDone && isBalanced) {
-        game.over = true;
         const timeBonus = Math.round(game.timeLeft * 15);
         game.score += timeBonus;
         scoreValueEl.textContent = String(game.score).padStart(4, '0');
-        inspectorTitleEl.textContent = 'EXPEDITION COMPLETE!';
-        inspectorDescEl.innerHTML = `All stations calibrated &amp; U-tube equalized! Time Bonus: +${timeBonus}. Final Score: <strong>${game.score}</strong>. <button onclick="location.reload()" class="brass-btn accent" style="margin-left:8px;">New Dive</button>`;
+        showEndgame(true, 'EXPEDITION VICTORY', 'All manometer stations calibrated & U-tube equalized!', timeBonus);
       } else if (game.timeLeft <= 0) {
-        game.over = true;
-        inspectorTitleEl.textContent = 'TIME EXPIRED';
-        inspectorDescEl.innerHTML = `Pressure equalization incomplete. Final Score: <strong>${game.score}</strong>. <button onclick="location.reload()" class="brass-btn" style="margin-left:8px;">Retry Dive</button>`;
+        showEndgame(false, 'EXPEDITION FAILED', 'Time expired before pressure equalization was completed.', 0);
       }
     }
 
@@ -1356,6 +1403,8 @@
     hullPressureBarEl.style.width = `${Math.min(100, (parseFloat(pressure) / 25) * 100)}%`;
     reserveBarEl.style.width = `${game.reserve}%`;
     zoomValueEl.textContent = `${Math.round(camera.zoom * 100)}%`;
+    comboValueEl.textContent = `x${game.combo}`;
+    levelValueEl.textContent = String(game.level).padStart(2, '0');
 
     drawBackground();
 
@@ -1387,6 +1436,7 @@
     drawObstacles();
     drawPlayer();
     drawSonar(dt);
+    drawFloatingTexts(dt);
 
     ctx.restore();
     drawManometer(dt);

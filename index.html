@@ -59,6 +59,16 @@
         <span class="label">WAYPOINTS</span>
         <span class="value" id="waypointValue">0 / 5</span>
       </div>
+      <div class="stat-divider"></div>
+      <div class="game-stat">
+        <span class="label">COMBO</span>
+        <span class="value gold" id="comboValue">x0</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="game-stat">
+        <span class="label">LEVEL</span>
+        <span class="value" id="levelValue">01</span>
+      </div>
     </section>
 
     <!-- Top-Right Layer Toggles & Pressure Gauge -->
@@ -177,6 +187,26 @@
         <div></div>
       </div>
     </footer>
+    <!-- Victory / Failure Overlay -->
+    <div id="endgameOverlay" class="endgame-overlay hidden">
+      <div class="hud-panel endgame-card">
+        <div class="brass-corner tl"></div>
+        <div class="brass-corner tr"></div>
+        <div class="brass-corner bl"></div>
+        <div class="brass-corner br"></div>
+        <h2 id="endgameTitle">EXPEDITION COMPLETE</h2>
+        <p id="endgameReason">All pressure systems equalized.</p>
+        <div class="endgame-stats">
+          <div><span>FINAL SCORE</span><strong id="endgameScore">0000</strong></div>
+          <div><span>COMBO</span><strong id="endgameCombo">x0</strong></div>
+          <div><span>TIME BONUS</span><strong id="endgameBonus">+0</strong></div>
+        </div>
+        <div class="action-row">
+          <button id="btnRetryLevel" class="brass-btn">Retry Level</button>
+          <button id="btnNextLevel" class="brass-btn accent">Level 2</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="main.js"></script>

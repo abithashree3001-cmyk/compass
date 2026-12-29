@@ -459,3 +459,74 @@ body {
   color: var(--cyan);
   font-size: 15px;
 }
+
+/* Victory / Failure Overlay */
+.endgame-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 7, 16, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.endgame-overlay.hidden {
+  display: none;
+}
+
+.endgame-card {
+  position: relative;
+  width: 380px;
+  max-width: 90vw;
+  text-align: center;
+  padding: 26px 24px;
+}
+
+.endgame-card h2 {
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: var(--brass);
+  margin-bottom: 8px;
+}
+
+.endgame-card.victory h2 {
+  color: #56f0b8;
+}
+
+.endgame-card.failure h2 {
+  color: #ff6b6b;
+}
+
+.endgame-card p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+
+.endgame-stats {
+  display: flex;
+  justify-content: space-around;
+  padding: 12px 0;
+  margin-bottom: 16px;
+  border-top: 1px solid rgba(212, 168, 83, 0.25);
+  border-bottom: 1px solid rgba(212, 168, 83, 0.25);
+}
+
+.endgame-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.endgame-stats span {
+  font-size: 9px;
+  letter-spacing: 1.2px;
+  color: var(--text-muted);
+}
+
+.endgame-stats strong {
+  font-size: 16px;
+  color: var(--cyan);
+}
