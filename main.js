@@ -1083,17 +1083,28 @@
 
     if (pressureBoost > 0) pressureBoost = Math.max(0, pressureBoost - dt * 0.45);
 
-    // Countdown Timer
+    // Countdown Timer & Win/Loss Challenge
     if (!game.over) {
       game.timeLeft = Math.max(0, game.timeLeft - dt);
       const mins = Math.floor(game.timeLeft / 60);
       const secs = Math.floor(game.timeLeft % 60);
       timerValueEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
       if (game.timeLeft <= 20) timerValueEl.classList.add('warning');
-      if (game.timeLeft <= 0) {
+
+      const allStationsDone = manometerStations.every((s) => s.calibrated);
+      const isBalanced = Math.abs(manometer.fluidDiff * 0.85) < 1.5;
+
+      if (allStationsDone && isBalanced) {
         game.over = true;
-        inspectorTitleEl.textContent = 'EXPEDITION COMPLETE';
-        inspectorDescEl.textContent = `Time expired! Final Score: ${game.score}. Refresh to launch a new dive.`;
+        const timeBonus = Math.round(game.timeLeft * 15);
+        game.score += timeBonus;
+        scoreValueEl.textContent = String(game.score).padStart(4, '0');
+        inspectorTitleEl.textContent = 'EXPEDITION COMPLETE!';
+        inspectorDescEl.innerHTML = `All stations calibrated &amp; U-tube equalized! Time Bonus: +${timeBonus}. Final Score: <strong>${game.score}</strong>. <button onclick="location.reload()" class="brass-btn accent" style="margin-left:8px;">New Dive</button>`;
+      } else if (game.timeLeft <= 0) {
+        game.over = true;
+        inspectorTitleEl.textContent = 'TIME EXPIRED';
+        inspectorDescEl.innerHTML = `Pressure equalization incomplete. Final Score: <strong>${game.score}</strong>. <button onclick="location.reload()" class="brass-btn" style="margin-left:8px;">Retry Dive</button>`;
       }
     }
 
