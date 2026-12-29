@@ -490,12 +490,15 @@
       }
     }
 
-    // Tank-to-Tank Pressure Equalization & Player Interaction
+    // Tank-to-Tank Pressure Equalization & Player Valve Coupling
+    pressureTanks[0].pressure += manometer.leftValve * 0.04 * dt;
+    pressureTanks[2].pressure += manometer.rightValve * 0.04 * dt;
+
     for (const conn of pipeConnections) {
       const a = pressureTanks.find((t) => t.id === conn.from);
       const b = pressureTanks.find((t) => t.id === conn.to);
       if (a && b) {
-        const diff = (a.pressure - b.pressure) * 0.25 * dt;
+        const diff = (a.pressure - b.pressure) * 0.45 * dt;
         a.pressure -= diff;
         b.pressure += diff;
       }
@@ -759,13 +762,15 @@
   }
 
   function drawPlatforms() {
-    for (const p of platforms) {
-      const bobY = p.y + Math.sin(time * 1.4 + p.bobPhase) * 6;
+    platforms.forEach((p, idx) => {
+      const linkedTank = pressureTanks[idx] || pressureTanks[0];
+      const pressureFactor = linkedTank.pressure / 14;
+      const bobY = p.y + Math.sin(time * (1.2 * pressureFactor) + p.bobPhase) * (4 + pressureFactor * 3);
       const isSel = selectedEntity === p;
       ctx.save();
       ctx.translate(p.x, bobY);
-      drawGear(-p.w / 2 + 24, p.h / 2 + 6, 15, 8, time * p.gearSpeed);
-      drawGear(p.w / 2 - 24, p.h / 2 + 6, 15, 8, -time * p.gearSpeed);
+      drawGear(-p.w / 2 + 24, p.h / 2 + 6, 15, 8, time * p.gearSpeed * pressureFactor);
+      drawGear(p.w / 2 - 24, p.h / 2 + 6, 15, 8, -time * p.gearSpeed * pressureFactor);
 
       ctx.fillStyle = p.docked ? '#1a3b42' : '#1b2d42';
       ctx.strokeStyle = isSel || p.docked ? '#4deeea' : '#d4a853';
@@ -780,7 +785,7 @@
       ctx.textAlign = 'center';
       ctx.fillText(p.name, 0, -p.h / 2 - 8);
       ctx.restore();
-    }
+    });
   }
 
   function drawNavigationPaths() {
