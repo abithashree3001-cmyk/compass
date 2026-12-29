@@ -94,6 +94,7 @@
     totalWaypoints: 5,
     hull: 100,
     reserve: 85,
+    combo: 0,
     over: false,
   };
 
@@ -985,7 +986,11 @@
       manometer.cleanHoldTimer += dt;
       if (manometer.cleanHoldTimer >= 1.5 && !manometer.cleanPassAwarded) {
         manometer.cleanPassAwarded = true;
-        addScore(300, '★ CLEAN PASS');
+        game.combo += 1;
+        const timeBonusSec = Math.min(30, game.combo * 10);
+        game.timeLeft += timeBonusSec;
+        const comboPts = 300 * game.combo;
+        addScore(comboPts, `★ CLEAN PASS x${game.combo} (+${timeBonusSec}s)`);
         sonarRings.push({ x: player.x, y: player.y, r: 18, alpha: 1 });
       }
     } else {
@@ -1085,6 +1090,7 @@
 
     manometerReadoutEl.classList.toggle('danger', isDanger);
     if (isDanger) {
+      game.combo = 0;
       manometerReadoutEl.textContent = `⚠ BLOWOUT RISK | ΔP: ${deltaP >= 0 ? '+' : ''}${deltaP} kPa`;
     } else {
       manometerReadoutEl.textContent = `${isBalanced ? '✓ BALANCED | ' : ''}ΔP: ${deltaP >= 0 ? '+' : ''}${deltaP} kPa | AZ: ${String(azDeg).padStart(3, '0')}°`;
