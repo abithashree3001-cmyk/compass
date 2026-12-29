@@ -427,6 +427,28 @@
       }
     }
 
+    // Tank-to-Tank Pressure Equalization & Player Interaction
+    for (const conn of pipeConnections) {
+      const a = pressureTanks.find((t) => t.id === conn.from);
+      const b = pressureTanks.find((t) => t.id === conn.to);
+      if (a && b) {
+        const diff = (a.pressure - b.pressure) * 0.25 * dt;
+        a.pressure -= diff;
+        b.pressure += diff;
+      }
+    }
+
+    for (const t of pressureTanks) {
+      t.pressure = Math.max(4, Math.min(20, t.pressure + Math.sin(time * 0.8 + t.x) * 0.15 * dt));
+      if (!t.tapped && Math.hypot(player.x - t.x, player.y - t.y) < 62) {
+        t.tapped = true;
+        game.reserve = Math.min(100, game.reserve + 20);
+        t.pressure = Math.max(6, t.pressure - 2.5);
+        addScore(100, `TAPPED: ${t.name.split(' ')[1]}`);
+        sonarRings.push({ x: t.x, y: t.y, r: 12, alpha: 1 });
+      }
+    }
+
     // Check Platform Docking
     for (const p of platforms) {
       const py = p.y + Math.sin(time * 1.4 + p.bobPhase) * 6;
@@ -622,12 +644,33 @@
       ctx.fillStyle = 'rgba(4, 15, 28, 0.85)';
       ctx.fillRect(-10, -t.h / 2 + 16, 20, t.h - 32);
 
-      const level = 0.55 + 0.12 * Math.sin(time * 1.8 + t.x);
+      const level = Math.max(0.1, Math.min(0.95, t.pressure / 20));
       const fluidH = (t.h - 36) * level;
-      ctx.fillStyle = t.fluidColor;
+      ctx.fillStyle = t.pressure > 17 ? '#ff6b6b' : t.fluidColor;
       ctx.globalAlpha = 0.82;
       ctx.fillRect(-8, t.h / 2 - 18 - fluidH, 16, fluidH);
       ctx.globalAlpha = 1;
+
+      // Individual Pressure Indicator Dial & Readout
+      ctx.fillStyle = '#122236';
+      ctx.strokeStyle = t.tapped ? '#56f0b8' : '#d4a853';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, -t.h / 2 - 12, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      const needleAngle = -Math.PI * 0.75 + (t.pressure / 20) * Math.PI * 1.5;
+      ctx.strokeStyle = '#ff6b6b';
+      ctx.beginPath();
+      ctx.moveTo(0, -t.h / 2 - 12);
+      ctx.lineTo(Math.cos(needleAngle) * 8, -t.h / 2 - 12 + Math.sin(needleAngle) * 8);
+      ctx.stroke();
+
+      ctx.fillStyle = '#e8e2d0';
+      ctx.font = 'bold 9px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${t.pressure.toFixed(1)} MPa`, 0, t.h / 2 + 14);
       ctx.restore();
     }
   }
