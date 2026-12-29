@@ -336,6 +336,19 @@
     { id: 'st-east', name: 'MANOMETER STATION E-3', x: 340, y: 70, calibrated: false },
   ];
 
+  // Moving Environmental Obstacles & Blocked Navigation Barriers
+  const obstacles = [
+    { x: -380, y: -40, baseY: -40, amp: 70, speed: 1.4, r: 18, hitCooldown: 0 },
+    { x: -110, y: -80, baseY: -80, amp: 85, speed: 1.8, r: 20, hitCooldown: 0 },
+    { x: 140, y: -40, baseY: -40, amp: 75, speed: 1.5, r: 18, hitCooldown: 0 },
+    { x: 370, y: -60, baseY: -60, amp: 65, speed: 1.7, r: 19, hitCooldown: 0 },
+  ];
+
+  const barriers = [
+    { x: -140, y: 30, w: 26, h: 110 },
+    { x: 150, y: 20, w: 26, h: 115 },
+  ];
+
   // --- INTERACTION ---
   function screenToWorld(sx, sy) {
     return {
@@ -476,6 +489,46 @@
     // Keep within ocean bounds
     player.x = Math.max(-950, Math.min(950, player.x));
     player.y = Math.max(-650, Math.min(650, player.y));
+
+    // Blocked Navigation Barriers
+    for (const b of barriers) {
+      const halfW = b.w / 2 + player.radius;
+      const halfH = b.h / 2 + player.radius;
+      const dx = player.x - b.x;
+      const dy = player.y - b.y;
+      if (Math.abs(dx) < halfW && Math.abs(dy) < halfH) {
+        const overlapX = halfW - Math.abs(dx);
+        const overlapY = halfH - Math.abs(dy);
+        if (overlapX < overlapY) {
+          player.x += dx > 0 ? overlapX : -overlapX;
+          player.vx *= -0.4;
+        } else {
+          player.y += dy > 0 ? overlapY : -overlapY;
+          player.vy *= -0.4;
+        }
+      }
+    }
+
+    // Moving Obstacles Collision
+    for (const ob of obstacles) {
+      ob.y = ob.baseY + Math.sin(time * ob.speed + ob.x) * ob.amp;
+      if (ob.hitCooldown > 0) ob.hitCooldown -= dt;
+      const dist = Math.hypot(player.x - ob.x, player.y - ob.y);
+      if (dist < ob.r + player.radius && ob.hitCooldown <= 0) {
+        ob.hitCooldown = 1.2;
+        game.hull = Math.max(0, game.hull - 10);
+        const nx = (player.x - ob.x) / (dist || 1);
+        const ny = (player.y - ob.y) / (dist || 1);
+        player.vx = nx * 240;
+        player.vy = ny * 240;
+        inspectorTitleEl.textContent = '⚠ HULL IMPACT (-10%)';
+        if (game.hull <= 0) {
+          game.over = true;
+          inspectorTitleEl.textContent = 'HULL BREACHED';
+          inspectorDescEl.innerHTML = `Your bathysphere sustained critical damage. Final Score: <strong>${game.score}</strong>. <button onclick="location.reload()" class="brass-btn" style="margin-left:8px;">Retry Dive</button>`;
+        }
+      }
+    }
 
     if (camera.followPlayer) {
       camera.x += (player.x - camera.x) * 0.08;
@@ -864,6 +917,38 @@
     }
   }
 
+  function drawObstacles() {
+    // Blocked Navigation Barriers (Sunken Basalt Gates)
+    for (const b of barriers) {
+      ctx.save();
+      ctx.fillStyle = '#152233';
+      ctx.strokeStyle = '#d97b48';
+      ctx.lineWidth = 2;
+      ctx.fillRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h);
+      ctx.strokeRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h);
+      ctx.restore();
+    }
+
+    // Moving Bioluminescent Mines / Jellyfish
+    for (const ob of obstacles) {
+      ctx.save();
+      ctx.translate(ob.x, ob.y);
+      ctx.fillStyle = 'rgba(255, 107, 107, 0.25)';
+      ctx.strokeStyle = '#ff6b6b';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, ob.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ff9f43';
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   function drawPlayer() {
     ctx.save();
     ctx.translate(player.x, player.y);
@@ -1172,6 +1257,7 @@
     }
 
     drawManometerStations();
+    drawObstacles();
     drawPlayer();
     drawSonar(dt);
 
