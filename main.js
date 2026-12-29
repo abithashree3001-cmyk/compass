@@ -29,7 +29,36 @@
     rightValve: -10,
     fluidDiff: 0,
     azimuthAngle: 0,
+    manualOffset: 0,
+    isDraggingNeedle: false,
   };
+
+  function updateNeedleFromMouse(e) {
+    const rect = manometerCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const cx = 156;
+    const cy = 60;
+    if (Math.hypot(mx - cx, my - cy) <= 46 || manometer.isDraggingNeedle) {
+      manometer.manualOffset = Math.atan2(my - cy, mx - cx) + Math.PI / 2;
+    }
+  }
+
+  manometerCanvas.addEventListener('mousedown', (e) => {
+    const rect = manometerCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    if (Math.hypot(mx - 156, my - 60) <= 46) {
+      manometer.isDraggingNeedle = true;
+      updateNeedleFromMouse(e);
+    }
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (manometer.isDraggingNeedle) updateNeedleFromMouse(e);
+  });
+  window.addEventListener('mouseup', () => {
+    manometer.isDraggingNeedle = false;
+  });
 
   valveLeftEl.addEventListener('input', (e) => (manometer.leftValve = Number(e.target.value)));
   valveRightEl.addEventListener('input', (e) => (manometer.rightValve = Number(e.target.value)));
@@ -412,6 +441,9 @@
   // --- PLAYER UPDATE ---
   function updatePlayer(dt) {
     if (game.over) return;
+
+    if (keys['q']) manometer.manualOffset -= 2.2 * dt;
+    if (keys['c']) manometer.manualOffset += 2.2 * dt;
 
     let ax = 0;
     let ay = 0;
@@ -891,8 +923,11 @@
     const h = manometerCanvas.height;
     mCtx.clearRect(0, 0, w, h);
 
-    // Target fluid differential from valves + depth/boost
-    const targetDiff = (manometer.leftValve - manometer.rightValve) * 0.35 + pressureBoost * 14;
+    // Target fluid differential from valves + depth/boost + manual azimuth adjustment
+    const targetDiff =
+      (manometer.leftValve - manometer.rightValve) * 0.35 +
+      pressureBoost * 14 +
+      Math.sin(manometer.manualOffset) * 18;
     manometer.fluidDiff += (targetDiff - manometer.fluidDiff) * Math.min(1, dt * 6);
 
     const osc = Math.sin(time * 3.2) * 1.5;
@@ -970,8 +1005,8 @@
     }
 
     // Rotating Azimuth Needle (Gold)
-    const targetAz = (diff * 0.045) + Math.atan2(player.vy, player.vx || 1) * 0.25;
-    manometer.azimuthAngle += (targetAz - manometer.azimuthAngle) * Math.min(1, dt * 5);
+    const targetAz = manometer.manualOffset + diff * 0.025 + Math.atan2(player.vy, player.vx || 1) * 0.15;
+    manometer.azimuthAngle += (targetAz - manometer.azimuthAngle) * Math.min(1, dt * 8);
 
     mCtx.save();
     mCtx.translate(cx, cy);
