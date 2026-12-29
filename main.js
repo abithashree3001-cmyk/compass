@@ -1059,10 +1059,18 @@
     mCtx.arc(cx, cy, 4, 0, Math.PI * 2);
     mCtx.fill();
 
-    // Update Readout
+    // Update Readout & Blowout Warning
     const deltaP = deltaPNum.toFixed(1);
     const azDeg = (((Math.round((manometer.azimuthAngle * 180) / Math.PI) % 360) + 360) % 360);
-    manometerReadoutEl.textContent = `${isBalanced ? '✓ BALANCED | ' : ''}ΔP: ${deltaP >= 0 ? '+' : ''}${deltaP} kPa | AZ: ${String(azDeg).padStart(3, '0')}°`;
+    const anyTankDanger = pressureTanks.some((t) => t.pressure > 17.5);
+    const isDanger = Math.abs(deltaPNum) > 12 || anyTankDanger;
+
+    manometerReadoutEl.classList.toggle('danger', isDanger);
+    if (isDanger) {
+      manometerReadoutEl.textContent = `⚠ BLOWOUT RISK | ΔP: ${deltaP >= 0 ? '+' : ''}${deltaP} kPa`;
+    } else {
+      manometerReadoutEl.textContent = `${isBalanced ? '✓ BALANCED | ' : ''}ΔP: ${deltaP >= 0 ? '+' : ''}${deltaP} kPa | AZ: ${String(azDeg).padStart(3, '0')}°`;
+    }
   }
 
   // --- MAIN LOOP ---
@@ -1134,6 +1142,18 @@
 
     ctx.restore();
     drawManometer(dt);
+
+    // Red vignette pulse on blowout warning
+    const anyDanger = pressureTanks.some((t) => t.pressure > 17.5) || Math.abs(manometer.fluidDiff * 0.85) > 12;
+    if (anyDanger) {
+      const warnAlpha = 0.12 + 0.1 * Math.sin(time * 8);
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 80, 80, ${warnAlpha})`;
+      ctx.lineWidth = 24;
+      ctx.strokeRect(0, 0, width, height);
+      ctx.restore();
+    }
+
     requestAnimationFrame(frame);
   }
 

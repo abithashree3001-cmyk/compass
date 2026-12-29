@@ -322,6 +322,17 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.manometer-readout.danger {
+  color: #ff6b6b;
+  text-shadow: 0 0 8px rgba(255, 107, 107, 0.8);
+  animation: pulseWarn 0.6s infinite alternate;
+}
+
+@keyframes pulseWarn {
+  from { opacity: 1; }
+  to { opacity: 0.45; }
+}
+
 .manometer-body {
   display: flex;
   gap: 10px;
