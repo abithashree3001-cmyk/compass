@@ -465,6 +465,17 @@
     scoreValueEl.textContent = '0000';
     waypointValueEl.textContent = `0 / ${game.totalWaypoints}`;
 
+    endgameOverlayEl.classList.add('hidden');
+    manometer.manualOffset = 0;
+    manometer.leftValve = 15;
+    manometer.rightValve = -10;
+    valveLeftEl.value = 15;
+    valveRightEl.value = -10;
+    manometer.cleanPassAwarded = false;
+    manometer.cleanHoldTimer = 0;
+    floatingTexts.length = 0;
+    sonarRings.length = 0;
+
     if (lvl === 2) {
       if (!pressureTanks.find((t) => t.id === 'tank-delta')) {
         pressureTanks.push({
@@ -492,6 +503,7 @@
 
   document.getElementById('btnLevel1').addEventListener('click', () => startLevel(1));
   document.getElementById('btnLevel2').addEventListener('click', () => startLevel(2));
+  document.getElementById('btnInstantRestart').addEventListener('click', () => startLevel(game.level));
 
   function handleWorldClick(sx, sy) {
     const pt = screenToWorld(sx, sy);
