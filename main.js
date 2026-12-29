@@ -351,6 +351,12 @@
     { x: 150, y: 20, w: 26, h: 115 },
   ];
 
+  // Shifting Declination Storms
+  const storms = [
+    { x: -200, y: -90, baseX: -200, baseY: -90, r: 85, phase: 0 },
+    { x: 220, y: -60, baseX: 220, baseY: -60, r: 95, phase: 2.4 },
+  ];
+
   // --- INTERACTION ---
   function screenToWorld(sx, sy) {
     return {
@@ -531,6 +537,21 @@
       player.vy += ay * player.speed * boostMult * dt * 4;
       if (ax !== 0) player.facing = ax > 0 ? 1 : -1;
       camera.followPlayer = true;
+    }
+
+    // Declination Storm Drift & Magnetic Interference
+    let inStorm = false;
+    for (const st of storms) {
+      st.x = st.baseX + Math.cos(time * 0.35 + st.phase) * 140;
+      st.y = st.baseY + Math.sin(time * 0.45 + st.phase) * 75;
+      if (Math.hypot(player.x - st.x, player.y - st.y) < st.r) {
+        inStorm = true;
+      }
+    }
+    if (inStorm) {
+      player.vx *= 0.94;
+      player.vy *= 0.94;
+      manometer.manualOffset += Math.sin(time * 14) * 0.8 * dt;
     }
 
     player.vx *= 0.92;
@@ -970,6 +991,29 @@
     }
   }
 
+  function drawStorms() {
+    for (const st of storms) {
+      ctx.save();
+      ctx.translate(st.x, st.y);
+      const grad = ctx.createRadialGradient(0, 0, 10, 0, 0, st.r);
+      grad.addColorStop(0, 'rgba(138, 79, 255, 0.28)');
+      grad.addColorStop(1, 'rgba(77, 238, 234, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(162, 120, 255, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([10, 10]);
+      ctx.rotate(time * 0.8);
+      ctx.beginPath();
+      ctx.arc(0, 0, st.r * 0.78, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   function drawObstacles() {
     // Blocked Navigation Barriers (Sunken Basalt Gates)
     for (const b of barriers) {
@@ -1327,6 +1371,7 @@
     }
 
     drawManometerStations();
+    drawStorms();
     drawObstacles();
     drawPlayer();
     drawSonar(dt);
