@@ -406,6 +406,56 @@
     }
   });
 
+  function startLevel(lvl) {
+    game.level = lvl;
+    game.score = 0;
+    game.timeLeft = lvl === 1 ? 120 : 90;
+    game.waypointsCollected = 0;
+    game.hull = 100;
+    game.reserve = 85;
+    game.combo = 0;
+    game.over = false;
+    game.tutorialStep = 1;
+    player.x = -520;
+    player.y = 40;
+    player.vx = 0;
+    player.vy = 0;
+    waypoints.forEach((w) => (w.collected = false));
+    platforms.forEach((p) => (p.docked = false));
+    manometerStations.forEach((s) => (s.calibrated = false));
+    pressureTanks.forEach((t) => (t.tapped = false));
+    timerValueEl.classList.remove('warning');
+    scoreValueEl.textContent = '0000';
+    waypointValueEl.textContent = `0 / ${game.totalWaypoints}`;
+
+    if (lvl === 2) {
+      if (!pressureTanks.find((t) => t.id === 'tank-delta')) {
+        pressureTanks.push({
+          id: 'tank-delta',
+          name: 'TANK DELTA-04 (CROSS-LINK)',
+          x: 20,
+          y: -175,
+          r: 34,
+          h: 84,
+          pressure: 17.2,
+          fluidColor: '#ff9f43',
+          desc: 'Upper cross-linked accumulator creating dual pressure targets.',
+          meta: ['17.2 MPa', 'Cross-Link', 'Level 2'],
+        });
+        pipeConnections.push({ from: 'tank-alpha', to: 'tank-delta' }, { from: 'tank-delta', to: 'tank-gamma' });
+        barriers.push({ x: -20, y: -110, w: 90, h: 20 }, { x: 240, y: -40, w: 22, h: 95 });
+      }
+      inspectorTitleEl.textContent = 'LEVEL 2 // DUAL PRESSURE';
+      inspectorDescEl.textContent = 'Tighter 90s timer, split navigation lanes, and 4 cross-linked tanks. Keep pressure balanced!';
+    } else {
+      inspectorTitleEl.textContent = 'LEVEL 1 // CALM SEAS';
+      inspectorDescEl.textContent = 'Use WASD / Arrow Keys to pilot. Collect waypoints, calibrate stations (E/Space), and equalize the U-Tube.';
+    }
+  }
+
+  document.getElementById('btnLevel1').addEventListener('click', () => startLevel(1));
+  document.getElementById('btnLevel2').addEventListener('click', () => startLevel(2));
+
   function handleWorldClick(sx, sy) {
     const pt = screenToWorld(sx, sy);
     let found = null;
