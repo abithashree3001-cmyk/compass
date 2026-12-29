@@ -4,8 +4,15 @@
 
   // HUD Elements
   const depthValueEl = document.getElementById('depthValue');
+  const hullValueEl = document.getElementById('hullValue');
   const pressureValueEl = document.getElementById('pressureValue');
+  const reserveValueEl = document.getElementById('reserveValue');
+  const hullPressureBarEl = document.getElementById('hullPressureBar');
+  const reserveBarEl = document.getElementById('reserveBar');
   const zoomValueEl = document.getElementById('zoomValue');
+  const scoreValueEl = document.getElementById('scoreValue');
+  const timerValueEl = document.getElementById('timerValue');
+  const waypointValueEl = document.getElementById('waypointValue');
   const inspectorTitleEl = document.getElementById('inspectorTitle');
   const inspectorDescEl = document.getElementById('inspectorDesc');
   const inspectorMetaEl = document.getElementById('inspectorMeta');
@@ -23,13 +30,63 @@
   document.getElementById('togglePlatforms').addEventListener('change', (e) => (layers.platforms = e.target.checked));
   document.getElementById('togglePaths').addEventListener('change', (e) => (layers.paths = e.target.checked));
 
+  // Game State
+  const game = {
+    score: 0,
+    timeLeft: 120, // 2 minutes
+    waypointsCollected: 0,
+    totalWaypoints: 5,
+    hull: 100,
+    reserve: 85,
+    over: false,
+  };
+
+  // Player Bathysphere
+  const player = {
+    x: -520,
+    y: 40,
+    vx: 0,
+    vy: 0,
+    speed: 220,
+    facing: 1,
+    radius: 18,
+  };
+
+  // Input state
+  const keys = {};
+  const padDirs = { up: false, down: false, left: false, right: false };
+
+  window.addEventListener('keydown', (e) => {
+    keys[e.key.toLowerCase()] = true;
+  });
+  window.addEventListener('keyup', (e) => {
+    keys[e.key.toLowerCase()] = false;
+  });
+
+  document.querySelectorAll('.nav-btn[data-dir]').forEach((btn) => {
+    const dir = btn.dataset.dir;
+    const start = () => (padDirs[dir] = true);
+    const stop = () => (padDirs[dir] = false);
+    btn.addEventListener('mousedown', start);
+    btn.addEventListener('touchstart', (e) => { e.preventDefault(); start(); });
+    window.addEventListener('mouseup', stop);
+    window.addEventListener('touchend', stop);
+  });
+
+  // Sonar rings
+  const sonarRings = [];
+  document.getElementById('btnSonar').addEventListener('click', () => {
+    sonarRings.push({ x: player.x, y: player.y, r: 15, alpha: 1 });
+  });
+
   // Camera state
   const camera = {
-    x: 0,
-    y: 0,
+    x: player.x,
+    y: player.y,
     zoom: 1,
     targetZoom: 1,
     isDragging: false,
+    followPlayer: true,
     dragStartX: 0,
     dragStartY: 0,
     camStartX: 0,
@@ -54,8 +111,6 @@
   resize();
 
   // --- WORLD DATA ---
-
-  // 1. Bioluminescent Plankton & Abyssal Particles
   const particles = Array.from({ length: 130 }, () => ({
     x: (Math.random() - 0.5) * 2600,
     y: (Math.random() - 0.5) * 1800,
@@ -66,7 +121,6 @@
     hue: Math.random() > 0.7 ? '#4deeea' : '#8fd3f4',
   }));
 
-  // 2. Mysterious Background Silhouettes (Sunken Ruins & Leviathan Ribs)
   const silhouettes = [
     { type: 'arch', x: -580, y: 220, scale: 1.3 },
     { type: 'ribs', x: 520, y: 310, scale: 1.1 },
@@ -74,7 +128,6 @@
     { type: 'spire', x: 260, y: -340, scale: 0.8 },
   ];
 
-  // 3. Sea Charts (Floating Cartographic Parchment / Holographic Plates)
   const seaCharts = [
     {
       id: 'chart-1',
@@ -100,7 +153,6 @@
     },
   ];
 
-  // 4. Connected Pressure Tanks
   const pressureTanks = [
     {
       id: 'tank-alpha',
@@ -146,7 +198,6 @@
     { from: 'tank-alpha', to: 'tank-gamma' },
   ];
 
-  // 5. Mechanical Platforms
   const platforms = [
     {
       id: 'plat-west',
@@ -157,8 +208,9 @@
       h: 28,
       bobPhase: 0,
       gearSpeed: 0.9,
+      docked: false,
       desc: 'Gyro-stabilized brass landing stage with dual-gear winch and depth-lamp.',
-      meta: ['Load: 4.2t', 'Gyro: Locked', 'Power: Tank Alpha'],
+      meta: ['Load: 4.2t', 'Gyro: Locked', 'Bonus: +150'],
     },
     {
       id: 'plat-center',
@@ -169,8 +221,9 @@
       h: 32,
       bobPhase: 1.8,
       gearSpeed: -0.7,
+      docked: false,
       desc: 'Central cartographer platform housing the rotating brass astrolabe and chart table.',
-      meta: ['Load: 6.8t', 'Astrolabe: Active', 'Crew: 3'],
+      meta: ['Load: 6.8t', 'Astrolabe: Active', 'Bonus: +150'],
     },
     {
       id: 'plat-east',
@@ -181,24 +234,21 @@
       h: 28,
       bobPhase: 3.4,
       gearSpeed: 1.2,
+      docked: false,
       desc: 'Pneumatic cargo platform driven by high-pressure steam-air from Tank Gamma.',
-      meta: ['Load: 5.0t', 'Piston: Nominal', 'Power: Tank Gamma'],
+      meta: ['Load: 5.0t', 'Piston: Nominal', 'Bonus: +150'],
     },
   ];
 
-  // 6. Navigation Paths & Waypoints
   const waypoints = [
-    { id: 'wp-1', name: 'WP-01: RIFT ENTRY', x: -520, y: -40, desc: 'Northern descent beacon.', meta: ['Bearing: 114°', 'Depth: 1,180m'] },
-    { id: 'wp-2', name: 'WP-02: CHART NEXUS', x: -240, y: -110, desc: 'Primary cartographic triangulation node.', meta: ['Bearing: 082°', 'Depth: 1,290m'] },
-    { id: 'wp-3', name: 'WP-03: OBSERVATORY', x: 10, y: -95, desc: 'Central hub above Astrolabe Observatory.', meta: ['Bearing: 090°', 'Depth: 1,350m'] },
-    { id: 'wp-4', name: 'WP-04: BASALT GATE', x: 250, y: -120, desc: 'Eastern current-riding waypoint.', meta: ['Bearing: 068°', 'Depth: 1,310m'] },
-    { id: 'wp-5', name: 'WP-05: ABYSSAL DROP', x: 480, y: -20, desc: 'Deep trench expedition departure point.', meta: ['Bearing: 135°', 'Depth: 1,540m'] },
+    { id: 'wp-1', name: 'WP-01: RIFT ENTRY', x: -520, y: -40, collected: false, desc: 'Northern descent beacon.', meta: ['Bearing: 114°', 'Depth: 1,180m'] },
+    { id: 'wp-2', name: 'WP-02: CHART NEXUS', x: -240, y: -110, collected: false, desc: 'Primary cartographic triangulation node.', meta: ['Bearing: 082°', 'Depth: 1,290m'] },
+    { id: 'wp-3', name: 'WP-03: OBSERVATORY', x: 10, y: -95, collected: false, desc: 'Central hub above Astrolabe Observatory.', meta: ['Bearing: 090°', 'Depth: 1,350m'] },
+    { id: 'wp-4', name: 'WP-04: BASALT GATE', x: 250, y: -120, collected: false, desc: 'Eastern current-riding waypoint.', meta: ['Bearing: 068°', 'Depth: 1,310m'] },
+    { id: 'wp-5', name: 'WP-05: ABYSSAL DROP', x: 480, y: -20, collected: false, desc: 'Deep trench expedition departure point.', meta: ['Bearing: 135°', 'Depth: 1,540m'] },
   ];
 
-  const navRoutes = [
-    ['wp-1', 'wp-2', 'wp-3', 'wp-4', 'wp-5'],
-    ['wp-2', 'wp-3'],
-  ];
+  const navRoutes = [['wp-1', 'wp-2', 'wp-3', 'wp-4', 'wp-5']];
 
   // --- INTERACTION ---
   function screenToWorld(sx, sy) {
@@ -210,6 +260,7 @@
 
   canvas.addEventListener('mousedown', (e) => {
     camera.isDragging = true;
+    camera.followPlayer = false;
     camera.dragStartX = e.clientX;
     camera.dragStartY = e.clientY;
     camera.camStartX = camera.x;
@@ -243,13 +294,15 @@
   );
 
   document.getElementById('btnResetView').addEventListener('click', () => {
-    camera.x = 0;
-    camera.y = 0;
+    camera.followPlayer = true;
     camera.targetZoom = 1;
   });
 
   document.getElementById('btnPulsePressure').addEventListener('click', () => {
-    pressureBoost = 1.0;
+    if (game.reserve >= 10 && !game.over) {
+      pressureBoost = 1.0;
+      game.reserve = Math.max(0, game.reserve - 8);
+    }
   });
 
   function handleWorldClick(sx, sy) {
@@ -295,16 +348,74 @@
       inspectorTitleEl.textContent = found.name;
       inspectorDescEl.textContent = found.desc;
       inspectorMetaEl.innerHTML = found.meta.map((m) => `<span class="meta-tag">${m}</span>`).join('');
-    } else {
-      inspectorTitleEl.textContent = 'SELECT A STRUCTURE';
-      inspectorDescEl.textContent =
-        'Drag to pan, scroll to zoom. Click any pressure tank, mechanical platform, sea chart, or navigation waypoint to inspect its telemetry.';
-      inspectorMetaEl.innerHTML = '';
+    }
+  }
+
+  function addScore(pts, label) {
+    game.score += pts;
+    scoreValueEl.textContent = String(game.score).padStart(4, '0');
+    inspectorTitleEl.textContent = `+${pts} PTS // ${label}`;
+  }
+
+  // --- PLAYER UPDATE ---
+  function updatePlayer(dt) {
+    if (game.over) return;
+
+    let ax = 0;
+    let ay = 0;
+    if (keys['w'] || keys['arrowup'] || padDirs.up) ay -= 1;
+    if (keys['s'] || keys['arrowdown'] || padDirs.down) ay += 1;
+    if (keys['a'] || keys['arrowleft'] || padDirs.left) ax -= 1;
+    if (keys['d'] || keys['arrowright'] || padDirs.right) ax += 1;
+
+    if (ax !== 0 || ay !== 0) {
+      const len = Math.hypot(ax, ay);
+      ax /= len;
+      ay /= len;
+      const boostMult = 1 + pressureBoost * 0.65;
+      player.vx += ax * player.speed * boostMult * dt * 4;
+      player.vy += ay * player.speed * boostMult * dt * 4;
+      if (ax !== 0) player.facing = ax > 0 ? 1 : -1;
+      camera.followPlayer = true;
+    }
+
+    player.vx *= 0.92;
+    player.vy *= 0.92;
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    // Keep within ocean bounds
+    player.x = Math.max(-950, Math.min(950, player.x));
+    player.y = Math.max(-650, Math.min(650, player.y));
+
+    if (camera.followPlayer) {
+      camera.x += (player.x - camera.x) * 0.08;
+      camera.y += (player.y - camera.y) * 0.08;
+    }
+
+    // Check Waypoint Collection
+    for (const w of waypoints) {
+      if (!w.collected && Math.hypot(player.x - w.x, player.y - w.y) < 32) {
+        w.collected = true;
+        game.waypointsCollected += 1;
+        waypointValueEl.textContent = `${game.waypointsCollected} / ${game.totalWaypoints}`;
+        addScore(250, w.name);
+        sonarRings.push({ x: w.x, y: w.y, r: 10, alpha: 1 });
+      }
+    }
+
+    // Check Platform Docking
+    for (const p of platforms) {
+      const py = p.y + Math.sin(time * 1.4 + p.bobPhase) * 6;
+      if (!p.docked && Math.abs(player.x - p.x) < p.w / 2 && Math.abs(player.y - py) < 36) {
+        p.docked = true;
+        game.reserve = Math.min(100, game.reserve + 15);
+        addScore(150, `DOCKED: ${p.name}`);
+      }
     }
   }
 
   // --- DRAWING HELPERS ---
-
   function drawBackground() {
     const grad = ctx.createLinearGradient(0, 0, 0, height);
     grad.addColorStop(0, '#061a30');
@@ -313,7 +424,6 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
-    // Volumetric light rays from surface
     ctx.save();
     for (let i = 0; i < 5; i++) {
       const rayX = width * (0.15 + i * 0.18) + Math.sin(time * 0.25 + i) * 35;
@@ -378,7 +488,6 @@
       p.y += p.speedY * dt;
       p.x += Math.sin(time * 0.8 + p.drift) * 8 * dt;
       if (p.y < -900) p.y = 900;
-
       ctx.globalAlpha = p.alpha * (0.65 + 0.35 * Math.sin(time * 2 + p.drift));
       ctx.fillStyle = p.hue;
       ctx.beginPath();
@@ -392,26 +501,16 @@
     ctx.save();
     ctx.strokeStyle = 'rgba(212, 168, 83, 0.08)';
     ctx.lineWidth = 1;
-    const step = 120;
-    for (let x = -1200; x <= 1200; x += step) {
+    for (let x = -1200; x <= 1200; x += 120) {
       ctx.beginPath();
       ctx.moveTo(x, -900);
       ctx.lineTo(x, 900);
       ctx.stroke();
     }
-    for (let y = -900; y <= 900; y += step) {
+    for (let y = -900; y <= 900; y += 120) {
       ctx.beginPath();
       ctx.moveTo(-1200, y);
       ctx.lineTo(1200, y);
-      ctx.stroke();
-    }
-
-    // Subtle bathymetric contour rings
-    ctx.strokeStyle = 'rgba(77, 238, 234, 0.06)';
-    ctx.setLineDash([6, 8]);
-    for (let r = 180; r <= 720; r += 180) {
-      ctx.beginPath();
-      ctx.ellipse(0, 40, r * 1.35, r * 0.75, 0.08, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
@@ -422,7 +521,6 @@
       ctx.save();
       ctx.translate(c.x, c.y);
       ctx.rotate(c.rot);
-
       const isSel = selectedEntity === c;
       ctx.fillStyle = 'rgba(18, 34, 54, 0.85)';
       ctx.strokeStyle = isSel ? '#4deeea' : 'rgba(212, 168, 83, 0.65)';
@@ -430,23 +528,6 @@
       ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
       ctx.strokeRect(-c.w / 2, -c.h / 2, c.w, c.h);
 
-      // Inner chart grid
-      ctx.strokeStyle = 'rgba(212, 168, 83, 0.16)';
-      ctx.lineWidth = 0.8;
-      for (let gx = -c.w / 2 + 25; gx < c.w / 2; gx += 25) {
-        ctx.beginPath();
-        ctx.moveTo(gx, -c.h / 2 + 18);
-        ctx.lineTo(gx, c.h / 2 - 8);
-        ctx.stroke();
-      }
-      for (let gy = -c.h / 2 + 25; gy < c.h / 2; gy += 25) {
-        ctx.beginPath();
-        ctx.moveTo(-c.w / 2 + 8, gy);
-        ctx.lineTo(c.w / 2 - 8, gy);
-        ctx.stroke();
-      }
-
-      // Contour squiggle
       ctx.strokeStyle = 'rgba(77, 238, 234, 0.55)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -454,24 +535,9 @@
       ctx.bezierCurveTo(-40, -35, 30, 45, c.w / 2 - 20, -10);
       ctx.stroke();
 
-      // Mini compass rose
-      ctx.save();
-      ctx.translate(c.w / 2 - 30, c.h / 2 - 28);
-      ctx.strokeStyle = '#d4a853';
-      ctx.beginPath();
-      ctx.arc(0, 0, 12, 0, Math.PI * 2);
-      ctx.moveTo(-15, 0);
-      ctx.lineTo(15, 0);
-      ctx.moveTo(0, -15);
-      ctx.lineTo(0, 15);
-      ctx.stroke();
-      ctx.restore();
-
-      // Title
       ctx.fillStyle = '#d4a853';
       ctx.font = 'bold 10px Segoe UI, sans-serif';
       ctx.fillText(c.name, -c.w / 2 + 10, -c.h / 2 + 15);
-
       ctx.restore();
     }
   }
@@ -482,11 +548,9 @@
       const a = tankMap[conn.from];
       const b = tankMap[conn.to];
       if (!a || !b) continue;
-
       const midX = (a.x + b.x) / 2;
       const midY = Math.max(a.y, b.y) + 55;
 
-      // Outer copper pipe
       ctx.save();
       ctx.strokeStyle = '#7c4527';
       ctx.lineWidth = 10;
@@ -496,21 +560,16 @@
       ctx.quadraticCurveTo(midX, midY, b.x, b.y + 15);
       ctx.stroke();
 
-      // Inner highlight
       ctx.strokeStyle = '#d97b48';
       ctx.lineWidth = 4;
       ctx.stroke();
 
-      // Animated pressure pulse along pipe
-      const pulseCount = 3;
       const speed = 0.35 + pressureBoost * 0.9;
-      for (let i = 0; i < pulseCount; i++) {
-        const t = (time * speed + i / pulseCount) % 1;
+      for (let i = 0; i < 3; i++) {
+        const t = (time * speed + i / 3) % 1;
         const px = (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * midX + t * t * b.x;
         const py = (1 - t) * (1 - t) * (a.y + 15) + 2 * (1 - t) * t * midY + t * t * (b.y + 15);
         ctx.fillStyle = '#4deeea';
-        ctx.shadowColor = '#4deeea';
-        ctx.shadowBlur = 8;
         ctx.beginPath();
         ctx.arc(px, py, 3.2, 0, Math.PI * 2);
         ctx.fill();
@@ -524,8 +583,6 @@
       ctx.save();
       ctx.translate(t.x, t.y);
       const isSel = selectedEntity === t;
-
-      // Tank body
       const grad = ctx.createLinearGradient(-t.r, 0, t.r, 0);
       grad.addColorStop(0, '#5a3a22');
       grad.addColorStop(0.5, '#b87642');
@@ -534,13 +591,11 @@
       ctx.fillStyle = grad;
       ctx.strokeStyle = isSel ? '#4deeea' : '#d4a853';
       ctx.lineWidth = isSel ? 2.5 : 1.5;
-
       ctx.beginPath();
       ctx.roundRect(-t.r, -t.h / 2, t.r * 2, t.h, 14);
       ctx.fill();
       ctx.stroke();
 
-      // Glass sight-tube
       ctx.fillStyle = 'rgba(4, 15, 28, 0.85)';
       ctx.fillRect(-10, -t.h / 2 + 16, 20, t.h - 32);
 
@@ -550,23 +605,6 @@
       ctx.globalAlpha = 0.82;
       ctx.fillRect(-8, t.h / 2 - 18 - fluidH, 16, fluidH);
       ctx.globalAlpha = 1;
-
-      // Pressure gauge dial at top
-      ctx.fillStyle = '#122236';
-      ctx.strokeStyle = '#d4a853';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(0, -t.h / 2 - 10, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      const needleAngle = -Math.PI * 0.75 + (t.pressure / 20) * Math.PI * 1.5 + Math.sin(time * 4) * 0.05;
-      ctx.strokeStyle = '#ff6b6b';
-      ctx.beginPath();
-      ctx.moveTo(0, -t.h / 2 - 10);
-      ctx.lineTo(Math.cos(needleAngle) * 8, -t.h / 2 - 10 + Math.sin(needleAngle) * 8);
-      ctx.stroke();
-
       ctx.restore();
     }
   }
@@ -588,11 +626,6 @@
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
-    ctx.fillStyle = '#081426';
-    ctx.beginPath();
-    ctx.arc(0, 0, radius * 0.35, 0, Math.PI * 2);
-    ctx.fill();
     ctx.restore();
   }
 
@@ -600,44 +633,29 @@
     for (const p of platforms) {
       const bobY = p.y + Math.sin(time * 1.4 + p.bobPhase) * 6;
       const isSel = selectedEntity === p;
-
       ctx.save();
       ctx.translate(p.x, bobY);
-
-      // Rotating gears underneath
       drawGear(-p.w / 2 + 24, p.h / 2 + 6, 15, 8, time * p.gearSpeed);
       drawGear(p.w / 2 - 24, p.h / 2 + 6, 15, 8, -time * p.gearSpeed);
 
-      // Platform deck
-      ctx.fillStyle = '#1b2d42';
-      ctx.strokeStyle = isSel ? '#4deeea' : '#d4a853';
+      ctx.fillStyle = p.docked ? '#1a3b42' : '#1b2d42';
+      ctx.strokeStyle = isSel || p.docked ? '#4deeea' : '#d4a853';
       ctx.lineWidth = isSel ? 2.5 : 1.8;
       ctx.beginPath();
       ctx.roundRect(-p.w / 2, -p.h / 2, p.w, p.h, 5);
       ctx.fill();
       ctx.stroke();
 
-      // Glowing indicator lamps
-      for (let lx = -p.w / 2 + 16; lx <= p.w / 2 - 16; lx += 28) {
-        ctx.fillStyle = '#4deeea';
-        ctx.beginPath();
-        ctx.arc(lx, 0, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Label
       ctx.fillStyle = '#e8e2d0';
       ctx.font = 'bold 10px Segoe UI, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(p.name, 0, -p.h / 2 - 8);
-
       ctx.restore();
     }
   }
 
   function drawNavigationPaths() {
     const wpMap = Object.fromEntries(waypoints.map((w) => [w.id, w]));
-
     ctx.save();
     for (const route of navRoutes) {
       ctx.strokeStyle = 'rgba(77, 238, 234, 0.55)';
@@ -655,19 +673,16 @@
     }
     ctx.setLineDash([]);
 
-    // Draw Waypoints
     for (const w of waypoints) {
-      const isSel = selectedEntity === w;
       ctx.save();
       ctx.translate(w.x, w.y);
-
-      ctx.strokeStyle = isSel ? '#ffffff' : '#d4a853';
+      ctx.strokeStyle = w.collected ? '#56f0b8' : '#d4a853';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(0, 0, 10 + Math.sin(time * 2.5) * 1.5, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = '#4deeea';
+      ctx.fillStyle = w.collected ? '#56f0b8' : '#4deeea';
       ctx.beginPath();
       ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
       ctx.fill();
@@ -681,6 +696,70 @@
     ctx.restore();
   }
 
+  function drawPlayer() {
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.scale(player.facing, 1);
+
+    // Headlight cone
+    const coneGrad = ctx.createLinearGradient(14, 0, 130, 0);
+    coneGrad.addColorStop(0, 'rgba(77, 238, 234, 0.35)');
+    coneGrad.addColorStop(1, 'rgba(77, 238, 234, 0)');
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath();
+    ctx.moveTo(14, -4);
+    ctx.lineTo(130, -34);
+    ctx.lineTo(130, 34);
+    ctx.lineTo(14, 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Brass Bathysphere Hull
+    ctx.fillStyle = '#c4933f';
+    ctx.strokeStyle = '#ffe49e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 18, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Viewport glass
+    ctx.fillStyle = '#4deeea';
+    ctx.beginPath();
+    ctx.arc(6, -1, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Propeller
+    ctx.strokeStyle = '#d97b48';
+    ctx.lineWidth = 3;
+    const propH = Math.sin(time * 22) * 8;
+    ctx.beginPath();
+    ctx.moveTo(-20, -propH);
+    ctx.lineTo(-20, propH);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawSonar(dt) {
+    for (let i = sonarRings.length - 1; i >= 0; i--) {
+      const s = sonarRings[i];
+      s.r += 220 * dt;
+      s.alpha -= 0.75 * dt;
+      if (s.alpha <= 0) {
+        sonarRings.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.strokeStyle = `rgba(77, 238, 234, ${s.alpha})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   // --- MAIN LOOP ---
   let lastTime = performance.now();
 
@@ -689,17 +768,34 @@
     lastTime = now;
     time += dt;
 
-    if (pressureBoost > 0) {
-      pressureBoost = Math.max(0, pressureBoost - dt * 0.45);
+    if (pressureBoost > 0) pressureBoost = Math.max(0, pressureBoost - dt * 0.45);
+
+    // Countdown Timer
+    if (!game.over) {
+      game.timeLeft = Math.max(0, game.timeLeft - dt);
+      const mins = Math.floor(game.timeLeft / 60);
+      const secs = Math.floor(game.timeLeft % 60);
+      timerValueEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      if (game.timeLeft <= 20) timerValueEl.classList.add('warning');
+      if (game.timeLeft <= 0) {
+        game.over = true;
+        inspectorTitleEl.textContent = 'EXPEDITION COMPLETE';
+        inspectorDescEl.textContent = `Time expired! Final Score: ${game.score}. Refresh to launch a new dive.`;
+      }
     }
 
+    updatePlayer(dt);
     camera.zoom += (camera.targetZoom - camera.zoom) * 0.14;
 
     // Update HUD telemetry
-    const depth = Math.round(1420 + camera.y * 0.8);
+    const depth = Math.round(1420 + player.y * 0.8);
     const pressure = (depth / 100 + pressureBoost * 2.4).toFixed(1);
     depthValueEl.textContent = `${depth.toLocaleString()} m`;
+    hullValueEl.textContent = `${game.hull}%`;
     pressureValueEl.textContent = `${pressure} MPa`;
+    reserveValueEl.textContent = `${Math.round(game.reserve)}%`;
+    hullPressureBarEl.style.width = `${Math.min(100, (parseFloat(pressure) / 25) * 100)}%`;
+    reserveBarEl.style.width = `${game.reserve}%`;
     zoomValueEl.textContent = `${Math.round(camera.zoom * 100)}%`;
 
     drawBackground();
@@ -727,8 +823,10 @@
       drawNavigationPaths();
     }
 
-    ctx.restore();
+    drawPlayer();
+    drawSonar(dt);
 
+    ctx.restore();
     requestAnimationFrame(frame);
   }
 
