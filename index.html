@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cartographer's Sea World — Phase 1</title>
+  <title>Cartographer's Sea World — Phase 2</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -20,7 +20,7 @@
         <span class="compass-icon" aria-hidden="true">🧭</span>
         <div>
           <h1>CARTOGRAPHER'S SEA</h1>
-          <p class="subtitle">PHASE 1 // ABYSSAL CHART &amp; PRESSURE NETWORK</p>
+          <p class="subtitle">PHASE 2 // EXPEDITION INTERFACE</p>
         </div>
       </div>
       <div class="telemetry-bar">
@@ -29,8 +29,8 @@
           <span class="value" id="depthValue">1,420 m</span>
         </div>
         <div class="telemetry-item">
-          <span class="label">PRESSURE</span>
-          <span class="value" id="pressureValue">14.2 MPa</span>
+          <span class="label">HULL</span>
+          <span class="value" id="hullValue">100%</span>
         </div>
         <div class="telemetry-item">
           <span class="label">ZOOM</span>
@@ -39,38 +39,79 @@
       </div>
     </header>
 
-    <!-- Top-Right Layer Toggles -->
+    <!-- Top-Center Score & Countdown Timer -->
+    <section class="hud-panel hud-top-center">
+      <div class="brass-corner tl"></div>
+      <div class="brass-corner tr"></div>
+      <div class="brass-corner bl"></div>
+      <div class="brass-corner br"></div>
+      <div class="game-stat">
+        <span class="label">SCORE</span>
+        <span class="value gold" id="scoreValue">0000</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="game-stat">
+        <span class="label">TIME LEFT</span>
+        <span class="value timer" id="timerValue">02:00</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="game-stat">
+        <span class="label">WAYPOINTS</span>
+        <span class="value" id="waypointValue">0 / 5</span>
+      </div>
+    </section>
+
+    <!-- Top-Right Layer Toggles & Pressure Gauge -->
     <aside class="hud-panel hud-top-right">
       <div class="brass-corner tl"></div>
       <div class="brass-corner tr"></div>
       <div class="brass-corner bl"></div>
       <div class="brass-corner br"></div>
-      <h2>CHART LAYERS</h2>
+      <h2>PRESSURE &amp; LAYERS</h2>
+
+      <!-- Dual Pressure Gauges -->
+      <div class="pressure-gauges">
+        <div class="gauge-row">
+          <span>Hull Pressure</span>
+          <span id="pressureValue" class="gauge-num">14.2 MPa</span>
+        </div>
+        <div class="gauge-track">
+          <div id="hullPressureBar" class="gauge-fill cyan" style="width: 58%"></div>
+        </div>
+        <div class="gauge-row">
+          <span>Tank Reserve</span>
+          <span id="reserveValue" class="gauge-num">85%</span>
+        </div>
+        <div class="gauge-track">
+          <div id="reserveBar" class="gauge-fill copper" style="width: 85%"></div>
+        </div>
+      </div>
+
       <div class="toggle-list">
         <label class="toggle-item">
           <input type="checkbox" id="toggleCharts" checked />
           <span class="toggle-swatch swatch-gold"></span>
-          <span>Sea Charts &amp; Grid</span>
+          <span>Sea Charts</span>
         </label>
         <label class="toggle-item">
           <input type="checkbox" id="toggleTanks" checked />
           <span class="toggle-swatch swatch-copper"></span>
-          <span>Pressure Tanks &amp; Pipes</span>
+          <span>Pressure Tanks</span>
         </label>
         <label class="toggle-item">
           <input type="checkbox" id="togglePlatforms" checked />
           <span class="toggle-swatch swatch-brass"></span>
-          <span>Mechanical Platforms</span>
+          <span>Platforms</span>
         </label>
         <label class="toggle-item">
           <input type="checkbox" id="togglePaths" checked />
           <span class="toggle-swatch swatch-cyan"></span>
-          <span>Navigation Paths</span>
+          <span>Nav Paths</span>
         </label>
       </div>
       <div class="action-row">
-        <button id="btnResetView" class="brass-btn">Reset View</button>
-        <button id="btnPulsePressure" class="brass-btn accent">Pulse Valves</button>
+        <button id="btnResetView" class="brass-btn">Center Sub</button>
+        <button id="btnPulsePressure" class="brass-btn accent">Vent / Boost</button>
       </div>
     </aside>
 
@@ -82,20 +123,31 @@
       <div class="brass-corner br"></div>
       <div class="inspector-header">
         <span class="status-dot"></span>
-        <h3 id="inspectorTitle">SELECT A STRUCTURE</h3>
+        <h3 id="inspectorTitle">PILOT READY</h3>
       </div>
       <p id="inspectorDesc">
-        Drag to pan, scroll to zoom. Click any pressure tank, mechanical platform, sea chart, or navigation waypoint to inspect its telemetry.
+        Use <strong>WASD / Arrow Keys</strong> or the <strong>Nav Pad</strong> to pilot your brass bathysphere. Reach glowing waypoints (+250) and dock at platforms (+150) before time runs out!
       </p>
       <div id="inspectorMeta" class="inspector-meta"></div>
     </section>
 
-    <!-- Bottom-Right Compass Rose & Legend -->
-    <footer class="hud-panel hud-bottom-right">
-      <div class="mini-legend">
-        <span><i class="dot gold"></i> Waypoint</span>
-        <span><i class="dot cyan"></i> Route</span>
-        <span><i class="dot copper"></i> Conduit</span>
+    <!-- Bottom-Right Navigation Control Pad -->
+    <footer class="hud-panel hud-bottom-right nav-pad-panel">
+      <div class="brass-corner tl"></div>
+      <div class="brass-corner tr"></div>
+      <div class="brass-corner bl"></div>
+      <div class="brass-corner br"></div>
+      <div class="nav-pad-title">NAV CONTROL</div>
+      <div class="nav-pad">
+        <div></div>
+        <button class="nav-btn" data-dir="up" aria-label="Move Up">▲</button>
+        <div></div>
+        <button class="nav-btn" data-dir="left" aria-label="Move Left">◀</button>
+        <button class="nav-btn center-btn" id="btnSonar" title="Sonar Ping">◎</button>
+        <button class="nav-btn" data-dir="right" aria-label="Move Right">▶</button>
+        <div></div>
+        <button class="nav-btn" data-dir="down" aria-label="Move Down">▼</button>
+        <div></div>
       </div>
     </footer>
   </div>
